@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Phase MCP Server(月の満ち欠け)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 680px; margin: 48px auto; padding: 0 20px; line-height: 1.7; color: #1d1d1f; }
+  code { background: #f2f2f4; padding: 2px 6px; border-radius: 4px; }
+  h1 { font-size: 1.6rem; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+  <h1>🌕 Moon Phase MCP Server</h1>
+  <p>An MCP server that gives AI assistants moon phase data: the phase at any moment, upcoming new and full moons, and a monthly moon calendar. Calculations use Meeus' <i>Astronomical Algorithms</i> (new/full moon times accurate to a few minutes).</p>
+  <p><b>Endpoint:</b> <code id="ep">/mcp</code> (Streamable HTTP) · No sign-in · Free · Read-only</p>
+  <h2>Tools</h2>
+  <ul>
+    <li><code>get_moon_phase</code> — phase name (Japanese/English), moon age, illumination at a given time</li>
+    <li><code>get_next_moon_phases</code> — next new and/or full moons with exact times</li>
+    <li><code>get_moon_calendar</code> — daily moon data for one month</li>
+  </ul>
+  <p>Dates 1900–2100. Default time zone: Asia/Tokyo (any IANA time zone accepted).</p>
+  <p>Web app: <a href="https://moon-phase-jjtomson999s-projects.vercel.app/">月の満ち欠けシミュレーター</a></p>
+  <script>document.getElementById("ep").textContent = location.origin + "/mcp";</script>
+</body>
+</html>
