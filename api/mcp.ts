@@ -7,6 +7,25 @@ import { createServer } from "../src/mcp-server.js";
 type Req = IncomingMessage & { body?: unknown };
 
 export default async function handler(req: Req, res: ServerResponse) {
+  // 調査用:どんなリクエストが来て、何を返したかをログに残す
+  const started = Date.now();
+  res.on("finish", () => {
+    console.log(
+      JSON.stringify({
+        method: req.method,
+        url: req.url,
+        status: res.statusCode,
+        ms: Date.now() - started,
+        accept: req.headers["accept"],
+        contentType: req.headers["content-type"],
+        protocolVersion: req.headers["mcp-protocol-version"],
+        auth: req.headers["authorization"] ? "present" : "none",
+        ua: req.headers["user-agent"],
+        rpc: (req.body as { method?: string } | undefined)?.method,
+      }),
+    );
+  });
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Authorization");
