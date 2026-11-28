@@ -2,7 +2,7 @@
 // 状態を持たない(stateless)モードなので、リクエストごとにサーバーを作って捨てる。
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { createServer } from "mcp-server.js";
+import { createServer } from "../src/mcp-server.js";
 
 type Req = IncomingMessage & { body?: unknown };
 
