@@ -1,67 +1,43 @@
-// Vercel の関数:/mcp(と /api/mcp)で MCP の Streamable HTTP を受ける。
-// 状態を持たない(stateless)モードなので、リクエストごとにサーバーを作って捨てる。
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+// Vercel の関数:/mcp(と /api/mcp)で MCP を受ける。
+// MCP SDK v2 の createMcpHandler を使い、最新の 2026-07-28 版(server/discover など)と
+// 2025 年版(initialize から始まる接続)の両方に、状態を持たない形で答える。
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createServer } from "../src/mcp-server.js";
 
-type Req = IncomingMessage & { body?: unknown };
+const mcp = createMcpHandler(() => createServer(), {
+  responseMode: "json",
+  onerror: (err) => console.error("[mcp]", err.message),
+});
 
-export default async function handler(req: Req, res: ServerResponse) {
-  // 調査用:どんなリクエストが来て、何を返したかをログに残す
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Mcp-Method, Mcp-Name, Authorization",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+};
+
+async function handle(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
   const started = Date.now();
-  res.on("finish", () => {
-    console.log(
-      JSON.stringify({
-        method: req.method,
-        url: req.url,
-        status: res.statusCode,
-        ms: Date.now() - started,
-        accept: req.headers["accept"],
-        contentType: req.headers["content-type"],
-        protocolVersion: req.headers["mcp-protocol-version"],
-        auth: req.headers["authorization"] ? "present" : "none",
-        ua: req.headers["user-agent"],
-        rpc: (req.body as { method?: string } | undefined)?.method,
-      }),
-    );
-  });
+  const response = await mcp.fetch(request);
+  for (const [k, v] of Object.entries(CORS)) response.headers.set(k, v);
 
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Authorization");
-  res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
-
-  if (req.method === "OPTIONS") {
-    res.statusCode = 204;
-    res.end();
-    return;
-  }
-
-  // stateless なので GET(サーバーからの通知用ストリーム)と DELETE は使わない
-  if (req.method !== "POST") {
-    res.statusCode = 405;
-    res.setHeader("Allow", "POST, OPTIONS");
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null }));
-    return;
-  }
-
-  const server = createServer();
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  res.on("close", () => {
-    transport.close();
-    server.close();
-  });
-
-  try {
-    await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
-  } catch (err) {
-    console.error(err);
-    if (!res.headersSent) {
-      res.statusCode = 500;
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null }));
-    }
-  }
+  // 調査用:どんなリクエストが来て、何を返したかを1行ログに残す
+  console.log(
+    JSON.stringify({
+      method: request.method,
+      url: new URL(request.url).pathname,
+      status: response.status,
+      ms: Date.now() - started,
+      protocolVersion: request.headers.get("mcp-protocol-version"),
+      ua: request.headers.get("user-agent"),
+    }),
+  );
+  return response;
 }
+
+export const GET = handle;
+export const POST = handle;
+export const DELETE = handle;
+export const OPTIONS = handle;

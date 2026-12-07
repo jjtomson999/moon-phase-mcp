@@ -1,5 +1,5 @@
 // MCP サーバー本体:ツールの定義
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   MAX_YEAR,
@@ -56,7 +56,7 @@ export function createServer(): McpServer {
       title: "Get moon phase",
       description:
         "Get the Moon's phase at a given date/time: phase name (Japanese and English), moon age in days, illuminated percentage, and whether it is waxing.",
-      inputSchema: { date: dateArg, timeZone: timeZoneArg },
+      inputSchema: z.object({ date: dateArg, timeZone: timeZoneArg }),
       annotations: readOnly,
     },
     async ({ date, timeZone }) => {
@@ -74,7 +74,7 @@ export function createServer(): McpServer {
     {
       title: "Get upcoming new and full moons",
       description: "List the next new moons and/or full moons after a given date/time, with exact times.",
-      inputSchema: {
+      inputSchema: z.object({
         date: dateArg,
         count: z.number().int().min(1).max(24).optional().describe("How many events to return (1-24, default 4)."),
         type: z
@@ -82,7 +82,7 @@ export function createServer(): McpServer {
           .optional()
           .describe('"full" for full moons only, "new" for new moons only, "all" for both (default).'),
         timeZone: timeZoneArg,
-      },
+      }),
       annotations: readOnly,
     },
     async ({ date, count, type, timeZone }) => {
@@ -103,11 +103,11 @@ export function createServer(): McpServer {
       title: "Get monthly moon calendar",
       description:
         "Get a calendar of the Moon for one month: the phase, moon age and illumination for each day (at 12:00 local time), plus the exact times of new and full moons in that month.",
-      inputSchema: {
+      inputSchema: z.object({
         year: z.number().int().min(MIN_YEAR).max(MAX_YEAR).describe(`Year (${MIN_YEAR}-${MAX_YEAR}).`),
         month: z.number().int().min(1).max(12).describe("Month (1-12)."),
         timeZone: timeZoneArg,
-      },
+      }),
       annotations: readOnly,
     },
     async ({ year, month, timeZone }) => {

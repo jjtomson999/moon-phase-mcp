@@ -4,7 +4,7 @@ An MCP server that tells AI assistants about the Moon's phases: the phase at any
 
 It uses the same calculation as the [Moon Phase Simulator (月の満ち欠けシミュレーター)](https://moon-phase-jjtomson999s-projects.vercel.app/) web app: new and full moon times from Meeus, *Astronomical Algorithms* (chapter 49), accurate to within a few minutes.
 
-- **Endpoint:** `https://<your-deployment>.vercel.app/mcp` (Streamable HTTP, stateless)
+- **Endpoint:** `https://<your-deployment>.vercel.app/mcp` (Streamable HTTP, stateless; MCP 2026-07-28 and 2025-era clients)
 - **Authentication:** none
 - **Cost:** free
 - **Data:** read-only calculations; nothing is stored
